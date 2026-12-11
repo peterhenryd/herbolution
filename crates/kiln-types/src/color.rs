@@ -4,8 +4,7 @@ use std::ops::{Add, AddAssign};
 use bytemuck::{Pod, Zeroable};
 use serde::{Deserialize, Serialize};
 
-#[const_trait]
-pub trait Color {
+pub const trait Color {
     type Comp: ColorComp;
 
     fn from_rgb(r: Self::Comp, g: Self::Comp, b: Self::Comp) -> Self;
@@ -40,7 +39,7 @@ impl<T> Rgba<T> {
     }
 }
 
-impl<T: ColorComp> const Color for Rgba<T> {
+const impl<T: ColorComp> Color for Rgba<T> {
     type Comp = T;
 
     fn from_rgb(r: T, g: T, b: T) -> Self {
@@ -70,7 +69,7 @@ impl<T> Rgb<T> {
     }
 }
 
-impl<T: ColorComp> const Color for Rgb<T> {
+const impl<T: ColorComp> Color for Rgb<T> {
     type Comp = T;
 
     fn from_rgb(r: T, g: T, b: T) -> Self {
@@ -149,13 +148,12 @@ impl ColorComp for f64 {
     }
 }
 
-#[const_trait]
-pub trait ColorConsts {
+pub const trait ColorConsts {
     const WHITE: Self;
     const BLACK: Self;
 }
 
-impl<C: const Color> const ColorConsts for C {
+const impl<C: const Color> ColorConsts for C {
     const WHITE: Self = C::from_rgb(C::Comp::MAX, C::Comp::MAX, C::Comp::MAX);
     const BLACK: Self = C::from_rgb(C::Comp::MIN, C::Comp::MIN, C::Comp::MIN);
 }
