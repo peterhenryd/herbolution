@@ -1,7 +1,7 @@
 use kiln_types::size::size2u;
 use kiln_types::size::Size2;
 use pollster::FutureExt;
-use wgpu::{Adapter, CompositeAlphaMode, Device, DeviceDescriptor, ExperimentalFeatures, Features, Instance, Limits, MemoryHints, PowerPreference, PresentMode, Queue, RequestAdapterOptions, SurfaceConfiguration, TextureFormat, TextureUsages, TextureView, Trace};
+use wgpu::{Adapter, CompositeAlphaMode, CurrentSurfaceTexture, Device, DeviceDescriptor, ExperimentalFeatures, Features, Instance, Limits, MemoryHints, PowerPreference, PresentMode, Queue, RequestAdapterOptions, SurfaceColorSpace, SurfaceConfiguration, TextureFormat, TextureUsages, TextureView, Trace};
 
 use crate::video::resource::{SampleCount, Texture};
 
@@ -24,6 +24,7 @@ impl Handle {
                 power_preference: PowerPreference::HighPerformance,
                 force_fallback_adapter: false,
                 compatible_surface: Some(&surface),
+                apply_limit_buckets: false,
             })
             .block_on()
             .expect("Failed to request adapter");
@@ -32,6 +33,7 @@ impl Handle {
                 label: None,
                 required_features: Features::empty(),
                 required_limits: Limits::default(),
+                default_queue: Default::default(),
                 experimental_features: ExperimentalFeatures::default(),
                 memory_hints: MemoryHints::Performance,
                 trace: Trace::Off,
@@ -73,6 +75,7 @@ impl<'w> Surface<'w> {
         let config = SurfaceConfiguration {
             usage: TextureUsages::RENDER_ATTACHMENT,
             format: TextureFormat::Bgra8UnormSrgb,
+            color_space: SurfaceColorSpace::Auto,
             width: resolution.width,
             height: resolution.height,
             present_mode: if vsync { PresentMode::AutoVsync } else { PresentMode::AutoNoVsync },
@@ -122,11 +125,18 @@ impl<'w> Surface<'w> {
         &self.depth_texture
     }
 
-    pub fn create_texture(&self) -> Option<SurfaceTexture> {
-        let inner = self.inner.get_current_texture().ok()?;
+    pub fn create_texture(&self, gpu: &Handle) -> Option<SurfaceTexture> {
+        let inner = match self.inner.get_current_texture() {
+            CurrentSurfaceTexture::Success(texture) | CurrentSurfaceTexture::Suboptimal(texture) => texture,
+            _ => return None,
+        };
         let view = inner.texture.create_view(&Default::default());
 
-        Some(SurfaceTexture { inner: Some(inner), view })
+        Some(SurfaceTexture {
+            inner: Some(inner),
+            view,
+            queue: gpu.queue.clone(),
+        })
     }
 }
 
@@ -134,6 +144,7 @@ impl<'w> Surface<'w> {
 pub struct SurfaceTexture {
     inner: Option<wgpu::SurfaceTexture>,
     view: TextureView,
+    queue: Queue,
 }
 
 impl SurfaceTexture {
@@ -157,7 +168,7 @@ impl AsRef<TextureView> for SurfaceTexture {
 impl Drop for SurfaceTexture {
     fn drop(&mut self) {
         if let Some(texture) = self.inner.take() {
-            texture.present();
+            self.queue.present(texture);
         }
     }
 }

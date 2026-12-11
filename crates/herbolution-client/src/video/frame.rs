@@ -16,7 +16,7 @@ pub struct Frame<'a> {
 impl<'a> Frame<'a> {
     pub fn new(handle: &'a gpu::Handle, surface: &gpu::Surface, clear_color: Option<Rgba<f64>>) -> Self {
         let surface_texture = surface
-            .create_texture()
+            .create_texture(handle)
             .expect("Failed to get current texture");
         let depth_view = surface.depth_texture().view().clone();
         let clear_color = clear_color.map(|Rgba { r, g, b, a }| Color { r, g, b, a });
@@ -136,5 +136,6 @@ fn begin_pass<'e>(
         }),
         occlusion_query_set: None,
         timestamp_writes: None,
+        multiview_mask: None,
     })
 }

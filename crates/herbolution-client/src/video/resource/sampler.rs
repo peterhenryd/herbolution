@@ -1,5 +1,5 @@
 use crate::video::gpu::Handle;
-use wgpu::{AddressMode, FilterMode, Sampler, SamplerDescriptor};
+use wgpu::{AddressMode, FilterMode, MipmapFilterMode, Sampler, SamplerDescriptor};
 
 pub struct SamplerOptions {
     pub filter: Filter,
@@ -22,7 +22,7 @@ impl Handle {
                 Filter::Smooth => FilterMode::Linear,
             },
             min_filter: FilterMode::Linear,
-            mipmap_filter: FilterMode::Linear,
+            mipmap_filter: MipmapFilterMode::Linear,
             lod_min_clamp: 0.0,
             lod_max_clamp: 32.0,
             compare: None,

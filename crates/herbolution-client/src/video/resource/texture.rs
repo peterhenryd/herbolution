@@ -7,7 +7,7 @@ use std::path::Path;
 use crate::video::gpu::Handle;
 use bytemuck::{Pod, Zeroable};
 use image::{DynamicImage, EncodableLayout, GenericImageView, GrayImage, RgbaImage};
-use image_atlas::{AtlasDescriptor, AtlasEntry, AtlasEntryMipOption, AtlasError, AtlasMipOption};
+use image_atlas::image::{AtlasAlgorithm, AtlasDescriptor, AtlasEntry, AtlasEntryMipOption, AtlasError, AtlasMipOption, AtlasPadding};
 use wgpu::{Extent3d, TexelCopyBufferLayout, TextureDescriptor, TextureDimension, TextureFormat, TextureUsages, TextureView};
 
 #[derive(Debug)]
@@ -36,6 +36,7 @@ impl Texture {
             format,
             usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST,
             view_formats: &[],
+            texture_binding_view_dimension: None,
         });
         let view = inner.create_view(&Default::default());
 
@@ -101,11 +102,11 @@ impl Texture {
                 mip: AtlasEntryMipOption::Clamp,
             })
             .collect::<Vec<_>>();
-        let mut atlas = image_atlas::create_atlas(&AtlasDescriptor {
-            max_page_count: 1,
+        let mut atlas = image_atlas::image::create_atlas(&AtlasDescriptor {
             size: calculate_atlas_size(entries.len() as u32, max_dimension),
-            mip: AtlasMipOption::NoMip,
+            mip: AtlasMipOption::NoMip(AtlasPadding::Padding(0)),
             entries: &entries,
+            algorithm: AtlasAlgorithm::Offline,
         })?;
         let image = atlas.textures.remove(0).mip_maps.remove(0);
 

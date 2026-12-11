@@ -108,8 +108,12 @@ impl Handle {
             .device()
             .create_pipeline_layout(&PipelineLayoutDescriptor {
                 label: None,
-                bind_group_layouts,
-                push_constant_ranges: &[],
+                bind_group_layouts: &bind_group_layouts
+                    .iter()
+                    .copied()
+                    .map(Some)
+                    .collect::<Vec<_>>(),
+                immediate_size: 0,
             });
 
         self.device()
@@ -120,7 +124,12 @@ impl Handle {
                     module: options.shader_module,
                     entry_point: Some("vs"),
                     compilation_options: Default::default(),
-                    buffers: options.vertex_buffer_layouts,
+                    buffers: &options
+                        .vertex_buffer_layouts
+                        .iter()
+                        .cloned()
+                        .map(Some)
+                        .collect::<Vec<_>>(),
                 },
                 primitive: PrimitiveState {
                     topology: PrimitiveTopology::TriangleList,
@@ -133,8 +142,8 @@ impl Handle {
                 },
                 depth_stencil: Some(DepthStencilState {
                     format: TextureFormat::Depth32Float,
-                    depth_write_enabled: options.depth_write_enabled,
-                    depth_compare: CompareFunction::Less,
+                    depth_write_enabled: Some(options.depth_write_enabled),
+                    depth_compare: Some(CompareFunction::Less),
                     stencil: Default::default(),
                     bias: Default::default(),
                 }),
@@ -153,7 +162,7 @@ impl Handle {
                         write_mask: ColorWrites::ALL,
                     })],
                 }),
-                multiview: None,
+                multiview_mask: None,
                 cache: None,
             })
     }

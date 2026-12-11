@@ -24,6 +24,7 @@ impl Gpu {
                 compatible_surface,
                 force_fallback_adapter: false,
                 power_preference: wgpu::PowerPreference::HighPerformance,
+                apply_limit_buckets: false,
             })
             .block_on()?;
         let (device, queue) = adapter
@@ -32,6 +33,7 @@ impl Gpu {
                 memory_hints: wgpu::MemoryHints::Performance,
                 required_features: wgpu::Features::empty(),
                 required_limits: wgpu::Limits::default(),
+                default_queue: Default::default(),
                 trace: wgpu::Trace::Off,
                 experimental_features: wgpu::ExperimentalFeatures::disabled(),
             })
