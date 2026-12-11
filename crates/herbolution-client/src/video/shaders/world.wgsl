@@ -63,7 +63,7 @@ struct Fragment {
     @location(0) world_position: vec3f,
     @location(1) normal: vec3f,
     @location(2) color: vec4f,
-    @location(3) light: u32,
+    @location(3) @interpolate(flat) light: u32,
     @location(4) ao: f32,
 }
 
