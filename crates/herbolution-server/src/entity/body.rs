@@ -1,11 +1,12 @@
-use kiln_types::vec::vec3f;
-use kiln_types::vec::Vec3;
-use kiln_types::size::size3f;
-use kiln_types::rotation::Euler;
-use kiln_types::vec::vec3d;
-use kiln_types::aabb::Aabb3;
 use std::f32::consts::FRAC_PI_2;
-use std::ops::{Add};
+use std::ops::Add;
+
+use kiln_types::aabb::Aabb3;
+use kiln_types::rotation::Euler;
+use kiln_types::size::size3f;
+use kiln_types::vec::Vec3;
+use kiln_types::vec::vec3d;
+use kiln_types::vec::vec3f;
 use time::Duration;
 
 use crate::chunk::map::ChunkMap;
@@ -69,14 +70,21 @@ impl EntityBody {
         self.apply_friction(dt_secs);
 
         let mut step = self.velocity * dt_secs;
+        let clipped_step;
         if self.attrs.has_collider {
-            step = self.collide_and_clip(chunk_map, step);
+            clipped_step = self.collide_and_clip(chunk_map, step);
+        } else {
+            clipped_step = step;
         }
 
-        self.fall -= step.y as f32;
-        self.update_state_from_step(step, step);
+        self.fall = if step.y < 0.0 && self.attrs.has_gravity {
+            self.fall - clipped_step.y as f32
+        } else {
+            0.0
+        };
+        self.update_state_from_step(step, clipped_step);
 
-        self.position += step;
+        self.position += clipped_step;
     }
 
     fn apply_input_to_velocity(&mut self, dt_secs: f64) {
